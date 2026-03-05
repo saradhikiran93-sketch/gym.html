@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#080810"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="HomeGains"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<title>HomeGains</title>
+
+<!-- Inline manifest via JS blob -->
+<script>
+const manifestData = {
+  name: "HomeGains Workout",
+  short_name: "HomeGains",
+  description: "Science-based home workout tracker",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#080810",
+  theme_color: "#080810",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23080810'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-size='320' font-family='sans-serif'%3E💪%3C/text%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23080810'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-size='320' font-family='sans-serif'%3E💪%3C/text%3E%3C/svg%3E", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifestData)], {type:'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+const link = document.createElement('link');
+link.rel = 'manifest'; link.href = manifestURL;
+document.head.appendChild(link);
+</script>
+
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23080810'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-size='320' font-family='sans-serif'%3E💪%3C/text%3E%3C/svg%3E"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{background:#080810;color:#F0F0F0;font-family:'Bebas Neue','Impact',sans-serif;overscroll-behavior:none;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:#222;border-radius:2px;}
+
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+#header{flex-shrink:0;background:linear-gradient(180deg,#0E0E1A,#080810);border-bottom:1px solid rgba(255,255,255,0.05);padding:env(safe-area-inset-top,16px) 18px 0;}
+#scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));}
+
+.btn{transition:all 0.18s;cursor:pointer;border:none;outline:none;background:none;}
+.btn:active{transform:scale(0.94);}
+.card{transition:background 0.2s,border 0.2s;cursor:pointer;}
+.setbtn{transition:all 0.15s;cursor:pointer;border:none;outline:none;}
+.setbtn:active{transform:scale(0.88);}
+.pulse{animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* Day tabs horizontal scroll */
+#day-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:14px;padding-top:4px;scrollbar-width:none;}
+#day-tabs::-webkit-scrollbar{display:none;}
+
+/* Install banner */
+#install-banner{display:none;background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px 16px;margin:12px 18px 0;align-items:center;gap:12px;}
+#install-banner.show{display:flex;}
+
+/* Timer overlay */
+#timer-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(4,4,12,0.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);align-items:center;justify-content:center;flex-direction:column;}
+#timer-overlay.show{display:flex;}
+
+/* Bottom sticky */
+#bottom-bar{position:fixed;bottom:0;left:0;right:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,#080810 65%,transparent);text-align:center;pointer-events:none;}
+#bottom-bar > div{pointer-events:all;display:inline-block;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HEADER -->
+  <div id="header">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;padding-top:8px;">
+      <div>
+        <div style="font-size:10px;letter-spacing:4px;color:#555;font-family:'DM Sans',sans-serif;margin-bottom:2px;">🏠 HOME WORKOUT</div>
+        <div style="font-size:36px;letter-spacing:2px;line-height:1;">HOME</div>
+        <div id="hdr-color" style="font-size:36px;letter-spacing:2px;line-height:1;color:#FF4D4D;">GAINS</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10px;color:#555;font-family:'DM Sans',sans-serif;letter-spacing:1px;">BURNED</div>
+        <div id="hdr-burned" style="font-size:32px;color:#F59E0B;">0</div>
+        <div id="hdr-target" style="font-size:10px;color:#888;font-family:'DM Sans',sans-serif;">/ 350 kcal</div>
+      </div>
+    </div>
+    <!-- Day tabs -->
+    <div id="day-tabs"></div>
+  </div>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner">
+    <div style="font-size:28px;">📲</div>
+    <div style="flex:1;">
+      <div style="font-size:15px;letter-spacing:1px;">INSTALL APP</div>
+      <div style="font-size:12px;color:#888;font-family:'DM Sans',sans-serif;margin-top:2px;" id="install-hint">Add to Home Screen for app experience</div>
+    </div>
+    <button id="install-btn" class="btn" style="background:#FF4D4D;padding:8px 14px;border-radius:10px;font-size:14px;letter-spacing:2px;color:#fff;">INSTALL</button>
+    <button id="install-close" class="btn" style="color:#555;font-size:20px;padding:4px;">✕</button>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div id="scroll-area">
+    <!-- Stats -->
+    <div style="padding:14px 18px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 8px;text-align:center;">
+        <div id="stat-sets" style="font-size:18px;color:#FF4D4D;">0/0</div>
+        <div style="font-size:9px;color:#666;font-family:'DM Sans',sans-serif;letter-spacing:1px;margin-top:2px;">SETS DONE</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 8px;text-align:center;">
+        <div id="stat-ex" style="font-size:18px;color:#60A5FA;">0/0</div>
+        <div style="font-size:9px;color:#666;font-family:'DM Sans',sans-serif;letter-spacing:1px;margin-top:2px;">EXERCISES</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px 8px;text-align:center;">
+        <div id="stat-kcal" style="font-size:18px;color:#F59E0B;">0</div>
+        <div style="font-size:9px;color:#666;font-family:'DM Sans',sans-serif;letter-spacing:1px;margin-top:2px;">KCAL</div>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div style="padding:12px 18px 0;">
+      <div style="display:flex;justify-content:space-between;font-family:'DM Sans',sans-serif;font-size:11px;color:#666;margin-bottom:6px;">
+        <span style="letter-spacing:2px;">PROGRESS</span>
+        <span id="prog-pct" style="font-weight:600;">0%</span>
+      </div>
+      <div style="height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+        <div id="prog-bar" style="height:100%;width:0%;background:#FF4D4D;border-radius:3px;transition:width 0.4s;"></div>
+      </div>
+    </div>
+
+    <!-- Tip banner -->
+    <div id="tip-banner" style="margin:12px 18px 0;background:rgba(255,77,77,0.08);border:1px solid rgba(255,77,77,0.2);border-radius:10px;padding:8px 12px;font-family:'DM Sans',sans-serif;font-size:12px;color:#999;">
+      ⏱️ <span id="tip-color" style="color:#FF4D4D;">SET DONE</span> button tap cheyyi — rest timer auto start!
+    </div>
+
+    <!-- Focus label -->
+    <div id="focus-label" style="padding:14px 18px 8px;font-size:11px;letter-spacing:4px;color:#555;font-family:'DM Sans',sans-serif;"></div>
+
+    <!-- Exercise list -->
+    <div id="exercise-list" style="padding:0 18px;"></div>
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottom-bar">
+  <div id="bottom-msg" style="display:none;"></div>
+</div>
+
+<!-- REST TIMER OVERLAY -->
+<div id="timer-overlay">
+  <div style="animation:fadeUp 0.35s ease;text-align:center;padding:0 28px;width:100%;max-width:360px;">
+    <div id="t-dots" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.06);border-radius:30px;padding:6px 18px;margin-bottom:18px;border:1px solid rgba(255,255,255,0.1);"></div>
+    <div style="font-family:'DM Sans',sans-serif;font-size:11px;letter-spacing:4px;color:#555;margin-bottom:6px;" id="t-label">SET 1 OF 4 DONE</div>
+    <div id="t-exname" style="font-family:'Bebas Neue','Impact',sans-serif;font-size:22px;color:#999;letter-spacing:1px;margin-bottom:24px;"></div>
+
+    <!-- SVG Circle -->
+    <div id="t-circle-wrap" style="position:relative;width:170px;height:170px;margin:0 auto 28px;">
+      <svg width="170" height="170" style="transform:rotate(-90deg);position:absolute;">
+        <circle cx="85" cy="85" r="54" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="9"/>
+        <circle id="t-arc" cx="85" cy="85" r="54" fill="none" stroke="#FF4D4D" stroke-width="9" stroke-linecap="round"
+          stroke-dasharray="339.3 339.3"/>
+      </svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div id="t-num" style="font-family:'Bebas Neue','Impact',sans-serif;font-size:62px;line-height:1;color:#F0F0F0;">60</div>
+        <div style="font-family:'DM Sans',sans-serif;font-size:11px;color:#555;letter-spacing:3px;">REST</div>
+      </div>
+    </div>
+
+    <div id="t-msg" style="font-family:'DM Sans',sans-serif;font-size:15px;color:#777;margin-bottom:20px;min-height:24px;"></div>
+    <div id="t-next" style="font-family:'DM Sans',sans-serif;font-size:12px;color:#666;margin-bottom:20px;min-height:18px;"></div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin:0 auto;">
+      <div style="display:flex;gap:10px;">
+        <button class="btn" id="t-add" style="flex:1;padding:13px 0;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;color:#AAA;font-family:'Bebas Neue','Impact',sans-serif;font-size:15px;letter-spacing:2px;">+15 SEC</button>
+        <button class="btn" id="t-pause" style="flex:1;padding:13px 0;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;color:#AAA;font-family:'Bebas Neue','Impact',sans-serif;font-size:15px;letter-spacing:2px;">⏸ PAUSE</button>
+      </div>
+      <button class="btn" id="t-skip" style="width:100%;padding:16px 0;background:#FF4D4D;border:none;border-radius:12px;color:#fff;font-family:'Bebas Neue','Impact',sans-serif;font-size:20px;letter-spacing:3px;box-shadow:0 0 28px rgba(255,77,77,0.4);">SKIP REST ⚡</button>
+    </div>
+  </div>
+</div>
+
+<script>
+//  DATA 
+const WORKOUTS = {
+  Mon:{label:"Monday",focus:"Chest & Triceps",icon:"💪",color:"#FF4D4D",calories:350,duration:50,intensity:"HIGH",exercises:[
+    {name:"Push-Ups",sets:4,reps:"15-20",rest:60,cal:45,tip:"Hands shoulder-width. Chest touches floor. Explode up.",eq:"None"},
+    {name:"Wide Push-Ups",sets:3,reps:"12-15",rest:60,cal:35,tip:"Hands wider than shoulders. Flare elbows out.",eq:"None"},
+    {name:"Pike Push-Ups",sets:3,reps:"10-12",rest:60,cal:30,tip:"Hips high, head toward floor. Shoulder focused.",eq:"None"},
+    {name:"Decline Push-Ups",sets:3,reps:"12-15",rest:60,cal:35,tip:"Feet on chair/sofa. Upper chest emphasis.",eq:"Chair"},
+    {name:"Diamond Push-Ups",sets:3,reps:"10-12",rest:60,cal:30,tip:"Hands form a diamond. Triceps on fire.",eq:"None"},
+    {name:"Tricep Dips (Chair)",sets:4,reps:"12-15",rest:75,cal:35,tip:"Fingers forward. Elbows straight back. Deep dip.",eq:"Chair"},
+    {name:"Close Push-Up Hold",sets:3,reps:"30s hold",rest:45,cal:20,tip:"Isometric hold at 90°. Feel the burn.",eq:"None"},
+  ]},
+  Tue:{label:"Tuesday",focus:"Back & Biceps",icon:"🏋️",color:"#00C9A7",calories:320,duration:50,intensity:"HIGH",exercises:[
+    {name:"Pull-Ups",sets:4,reps:"6-10",rest:90,cal:60,tip:"Full hang at bottom. Chin over bar.",eq:"Pull-up bar"},
+    {name:"Inverted Rows (Table)",sets:4,reps:"10-12",rest:75,cal:50,tip:"Lie under table. Pull chest to edge.",eq:"Table"},
+    {name:"Superman Hold",sets:3,reps:"12-15",rest:60,cal:25,tip:"Lift arms + legs off floor. Squeeze back hard.",eq:"None"},
+    {name:"Doorway Row",sets:3,reps:"12-15",rest:60,cal:35,tip:"Hold door frame sides. Lean back. Pull chest to door.",eq:"Doorway"},
+    {name:"Towel Bicep Curl",sets:3,reps:"12/side",rest:60,cal:20,tip:"Loop towel under foot. Curl up resisting with leg.",eq:"Towel"},
+    {name:"Isometric Bicep Hold",sets:3,reps:"30s",rest:45,cal:15,tip:"Press palm up on underside of table. Resist.",eq:"Table"},
+    {name:"Archer Push-Ups",sets:3,reps:"8/side",rest:75,cal:35,tip:"Wide stance. Shift weight side to side.",eq:"None"},
+  ]},
+  Wed:{label:"Wednesday",focus:"Legs & Shoulders",icon:"🦵",color:"#A855F7",calories:430,duration:65,intensity:"EXTREME",exercises:[
+    {name:"Jump Squats",sets:4,reps:"15-20",rest:75,cal:70,tip:"Explode up. Land softly. Full depth each rep.",eq:"None"},
+    {name:"Bulgarian Split Squat",sets:4,reps:"12/leg",rest:75,cal:65,tip:"Rear foot on chair. Front knee tracks toes.",eq:"Chair"},
+    {name:"Glute Bridge",sets:4,reps:"15-20",rest:60,cal:40,tip:"Drive hips up. Squeeze glutes at top for 2s.",eq:"None"},
+    {name:"Wall Sit",sets:3,reps:"45-60s",rest:60,cal:35,tip:"Thighs parallel. Back flat. Pure quad burn.",eq:"Wall"},
+    {name:"Pike Push-Ups (Elevated)",sets:4,reps:"10-12",rest:75,cal:45,tip:"Feet on chair. Very vertical. Mimics overhead press.",eq:"Chair"},
+    {name:"Lateral Raise (Bottles)",sets:3,reps:"15-20",rest:60,cal:25,tip:"Lead with elbows. Slow on the way down.",eq:"Bottles"},
+    {name:"Calf Raises (Step)",sets:4,reps:"20-25",rest:45,cal:25,tip:"Full stretch at bottom. Hold at top 1s.",eq:"Step"},
+  ]},
+  Thu:{label:"Thursday",focus:"Chest & Triceps",icon:"🔥",color:"#FF4D4D",calories:330,duration:50,intensity:"HIGH",exercises:[
+    {name:"Incline Push-Ups",sets:4,reps:"15-20",rest:60,cal:40,tip:"Hands on low surface. Lower chest focus.",eq:"Chair"},
+    {name:"Plyometric Push-Ups",sets:3,reps:"8-10",rest:75,cal:45,tip:"Push so hard hands leave the floor!",eq:"None"},
+    {name:"Chest Squeeze (Isometric)",sets:3,reps:"30s",rest:45,cal:20,tip:"Press palms together in front of chest. Max force.",eq:"None"},
+    {name:"Staggered Push-Ups",sets:3,reps:"10/side",rest:60,cal:35,tip:"One hand forward, one back.",eq:"None"},
+    {name:"Chair Dips (Slow)",sets:4,reps:"10-12",rest:75,cal:35,tip:"3 seconds down. Pause. Explode up.",eq:"Chair"},
+    {name:"Tricep Push-Ups",sets:3,reps:"10-12",rest:60,cal:25,tip:"Elbows tight to body. Hands under shoulders.",eq:"None"},
+    {name:"Push-Up to Shoulder Tap",sets:3,reps:"10/side",rest:60,cal:30,tip:"Push-up then tap opposite shoulder.",eq:"None"},
+  ]},
+  Fri:{label:"Friday",focus:"Back & Biceps",icon:"⚡",color:"#00C9A7",calories:310,duration:50,intensity:"HIGH",exercises:[
+    {name:"Chin-Ups (Underhand)",sets:4,reps:"6-10",rest:90,cal:60,tip:"Supinated grip = more bicep.",eq:"Pull-up bar"},
+    {name:"Backpack Row",sets:4,reps:"10-12",rest:75,cal:50,tip:"Fill backpack with books. Row to hips.",eq:"Backpack"},
+    {name:"Good Mornings",sets:3,reps:"15-20",rest:60,cal:30,tip:"Hinge at hips. Feel hamstring stretch.",eq:"None"},
+    {name:"Reverse Snow Angel",sets:3,reps:"12-15",rest:60,cal:25,tip:"Face down. Sweep arms. Back squeeze.",eq:"None"},
+    {name:"Towel Curl (Both Arms)",sets:3,reps:"12-15",rest:60,cal:20,tip:"Loop towel under feet. Curl with max resistance.",eq:"Towel"},
+    {name:"Concentration Curl (Bottle)",sets:3,reps:"12/side",rest:60,cal:20,tip:"Water bottle. Elbow on inner thigh.",eq:"Bottles"},
+    {name:"Negative Pull-Ups",sets:3,reps:"5-8",rest:90,cal:35,tip:"Jump to top. Lower yourself as SLOWLY as possible.",eq:"Pull-up bar"},
+  ]},
+  Sat:{label:"Saturday",focus:"Legs & Shoulders",icon:"💥",color:"#A855F7",calories:420,duration:65,intensity:"EXTREME",exercises:[
+    {name:"Pistol Squat (Assisted)",sets:4,reps:"6-8/leg",rest:90,cal:70,tip:"Hold door frame for balance.",eq:"Doorway"},
+    {name:"Reverse Lunges",sets:4,reps:"12/leg",rest:75,cal:60,tip:"Step back. Front shin vertical. Full depth.",eq:"None"},
+    {name:"Sumo Squat Pulses",sets:3,reps:"20-25",rest:60,cal:45,tip:"Wide stance. Stay low. Pulsing reps.",eq:"None"},
+    {name:"Nordic Curl (Sofa)",sets:3,reps:"5-8",rest:90,cal:40,tip:"Hook feet under sofa. Lower slowly.",eq:"Sofa"},
+    {name:"Handstand Hold (Wall)",sets:3,reps:"20-30s",rest:75,cal:35,tip:"Kick up to wall. Full body tension.",eq:"Wall"},
+    {name:"Front Raise (Bottles)",sets:3,reps:"15-20",rest:60,cal:25,tip:"Straight arms. Lift to eye level.",eq:"Bottles"},
+    {name:"Squat Jump Burpee",sets:3,reps:"10-12",rest:75,cal:55,tip:"Burpee + jump squat. Full body finisher.",eq:"None"},
+  ]},
+  Sun:{label:"Sunday",focus:"Rest & Recovery",icon:"😴",color:"#F59E0B",calories:100,duration:25,intensity:"REST",exercises:[
+    {name:"Full Body Stretch",sets:1,reps:"10 min",rest:0,cal:15,tip:"Hip flexors, hamstrings, chest, shoulders.",eq:"None"},
+    {name:"Cat-Cow Stretch",sets:1,reps:"15 reps",rest:0,cal:10,tip:"Slow and controlled. Decompress the spine.",eq:"None"},
+    {name:"Child's Pose",sets:1,reps:"2 min",rest:0,cal:5,tip:"Hold it. Let your back fully release.",eq:"None"},
+    {name:"Pigeon Pose",sets:1,reps:"60s/side",rest:0,cal:10,tip:"Deep hip opener. Crucial for leg recovery.",eq:"None"},
+    {name:"Light Walk / Jog",sets:1,reps:"15 min",rest:0,cal:60,tip:"Easy pace. Just get blood flowing.",eq:"None"},
+  ]},
+};
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+//  STATE 
+let activeDay = (() => {
+  const d = new Date().getDay();
+  return DAYS[d === 0 ? 6 : d - 1];
+})();
+let setsDone = JSON.parse(localStorage.getItem('hg_sets') || '{}');
+let expanded = null;
+let timerInterval = null;
+let timerLeft = 0;
+let timerTotal = 0;
+let timerPaused = false;
+let timerCtx = null;
+
+const CIRC = 2 * Math.PI * 54;
+
+function saveState(){ localStorage.setItem('hg_sets', JSON.stringify(setsDone)); }
+function sk(d,i){ return `${d}-${i}`; }
+function getSets(i){ return setsDone[sk(activeDay,i)] || 0; }
+function getTotalSets(i){ return WORKOUTS[activeDay].exercises[i].sets; }
+function isExDone(i){ return getSets(i) >= getTotalSets(i); }
+
+// TIMER
+function startTimer(seconds, color, exName, setNum, totalSets){
+  clearInterval(timerInterval);
+  timerLeft = seconds; timerTotal = seconds;
+  timerPaused = false;
+  timerCtx = {color, exName, setNum, totalSets};
+
+  const overlay = document.getElementById('timer-overlay');
+  const arc = document.getElementById('t-arc');
+  const num = document.getElementById('t-num');
+  const dots = document.getElementById('t-dots');
+  const label = document.getElementById('t-label');
+  const exNameEl = document.getElementById('t-exname');
+  const circWrap = document.getElementById('t-circle-wrap');
+  const skip = document.getElementById('t-skip');
+  const msg = document.getElementById('t-msg');
+  const next = document.getElementById('t-next');
+  const pause = document.getElementById('t-pause');
+
+  arc.style.stroke = color;
+  skip.style.background = color;
+  skip.style.boxShadow = `0 0 28px ${color}55`;
+  label.textContent = `SET ${setNum} OF ${totalSets} DONE`;
+  exNameEl.textContent = exName;
+  pause.textContent = '⏸ PAUSE';
+
+  // Dots
+  dots.innerHTML = '';
+  for(let i=0;i<totalSets;i++){
+    const d = document.createElement('div');
+    d.style.cssText = `width:${i<setNum?10:8}px;height:${i<setNum?10:8}px;border-radius:50%;background:${i<setNum?color:'rgba(255,255,255,0.15)'};box-shadow:${i<setNum?`0 0 8px ${color}`:'none'};transition:all 0.3s;`;
+    dots.appendChild(d);
+  }
+
+  if(setNum===totalSets){
+    next.textContent = '🎉 Last set done! Next exercise cheyyi!';
+    next.style.color = '#4ADE80';
+  } else {
+    next.innerHTML = `Next → <span style="color:${color};font-weight:600;">Set ${setNum+1}</span> · ${exName}`;
+    next.style.color = '#666';
+  }
+
+  overlay.classList.add('show');
+
+  function tick(){
+    if(timerPaused) return;
+    timerLeft--;
+    const isLow = timerLeft <= 5;
+    num.textContent = timerLeft;
+    num.style.color = isLow ? '#FF4D4D' : '#F0F0F0';
+    circWrap.style.animation = isLow ? 'shake 0.35s infinite' : 'breathe 3s ease-in-out infinite';
+    const prog = timerLeft / timerTotal;
+    arc.style.strokeDasharray = `${CIRC * prog} ${CIRC}`;
+    arc.style.stroke = isLow ? '#FF4D4D' : color;
+    msg.textContent = timerLeft > 30 ? '😮‍💨 Breathe bro...' : timerLeft > 15 ? '💧 Hydrate cheyyi...' : timerLeft > 5 ? '🔥 Ready ga undi...' : '⚡ LET\'S GO!';
+    if(timerLeft <= 0){ stopTimer(); }
+  }
+
+  // Initial render
+  num.textContent = timerLeft;
+  arc.style.strokeDasharray = `${CIRC} ${CIRC}`;
+  circWrap.style.animation = 'breathe 3s ease-in-out infinite';
+  msg.textContent = '😮‍💨 Breathe bro...';
+
+  timerInterval = setInterval(tick, 1000);
+}
+
+function stopTimer(){
+  clearInterval(timerInterval);
+  document.getElementById('timer-overlay').classList.remove('show');
+}
+
+document.getElementById('t-skip').addEventListener('click', stopTimer);
+document.getElementById('t-add').addEventListener('click', () => { timerLeft += 15; timerTotal += 15; document.getElementById('t-num').textContent = timerLeft; });
+document.getElementById('t-pause').addEventListener('click', () => {
+  timerPaused = !timerPaused;
+  document.getElementById('t-pause').textContent = timerPaused ? '▶ RESUME' : '⏸ PAUSE';
+  if(!timerPaused){ /* tick will resume on next interval */ }
+});
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderDayTabs(){
+  const container = document.getElementById('day-tabs');
+  container.innerHTML = '';
+  DAYS.forEach(d => {
+    const dd = WORKOUTS[d];
+    const active = d === activeDay;
+    const totalS = dd.exercises.reduce((a,e)=>a+e.sets,0);
+    const doneS = dd.exercises.reduce((a,_,i)=>a+(setsDone[`${d}-${i}`]||0),0);
+    const pct = Math.round((doneS/totalS)*100);
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.cssText = `min-width:62px;padding:9px 6px;border-radius:10px;background:${active?dd.color:'rgba(255,255,255,0.04)'};border:1px solid ${active?dd.color:'rgba(255,255,255,0.07)'};color:${active?'#fff':'#777'};text-align:center;`;
+    btn.innerHTML = `<div style="font-size:18px;margin-bottom:1px;">${dd.icon}</div><div style="font-size:13px;letter-spacing:1px;font-family:'Bebas Neue','Impact',sans-serif;">${d}</div><div style="font-size:9px;font-family:'DM Sans',sans-serif;color:${active?'rgba(255,255,255,0.8)':'#555'};margin-top:2px;">${pct>0?pct+'%':dd.intensity==='REST'?'REST':dd.focus.split(' & ')[0].slice(0,5)}</div>`;
+    btn.addEventListener('click', () => { activeDay = d; expanded = null; render(); });
+    container.appendChild(btn);
+  });
+}
+
+function renderStats(){
+  const day = WORKOUTS[activeDay];
+  const color = day.color;
+  const totalSetsAll = day.exercises.reduce((a,e)=>a+e.sets,0);
+  const setsDoneAll = day.exercises.reduce((a,_,i)=>a+getSets(i),0);
+  const exDone = day.exercises.filter((_,i)=>isExDone(i)).length;
+  const burned = day.exercises.reduce((a,e,i)=>a+Math.round(e.cal*(getSets(i)/getTotalSets(i))),0);
+  const pct = totalSetsAll > 0 ? (setsDoneAll/totalSetsAll)*100 : 0;
+
+  document.getElementById('hdr-color').style.color = color;
+  document.getElementById('hdr-burned').textContent = burned;
+  document.getElementById('hdr-target').textContent = `/ ${day.calories} kcal`;
+  document.getElementById('stat-sets').textContent = `${setsDoneAll}/${totalSetsAll}`;
+  document.getElementById('stat-sets').style.color = color;
+  document.getElementById('stat-ex').textContent = `${exDone}/${day.exercises.length}`;
+  document.getElementById('stat-kcal').textContent = burned;
+  document.getElementById('prog-pct').textContent = Math.round(pct)+'%';
+  document.getElementById('prog-pct').style.color = color;
+  document.getElementById('prog-bar').style.width = pct+'%';
+  document.getElementById('prog-bar').style.background = color;
+  document.getElementById('tip-color').style.color = color;
+  document.getElementById('tip-banner').style.background = `${color}10`;
+  document.getElementById('tip-banner').style.border = `1px solid ${color}25`;
+  document.getElementById('focus-label').textContent = day.focus.toUpperCase();
+
+  // Bottom bar
+  const bottomMsg = document.getElementById('bottom-msg');
+  if(setsDoneAll > 0 && setsDoneAll >= totalSetsAll){
+    bottomMsg.style.display = 'inline-block';
+    bottomMsg.style.cssText = `display:inline-block;background:linear-gradient(135deg,#4ADE80,#00C9A7);border-radius:12px;padding:12px 26px;font-size:16px;letter-spacing:2px;color:#fff;box-shadow:0 0 36px #4ADE8070;`;
+    bottomMsg.textContent = `💪 COMPLETE — ${burned} KCAL!`;
+  } else if(setsDoneAll > 0){
+    bottomMsg.style.display = 'inline-block';
+    bottomMsg.className = 'pulse';
+    bottomMsg.style.cssText = `display:inline-block;background:${color};border-radius:12px;padding:12px 26px;font-size:16px;letter-spacing:2px;color:#fff;box-shadow:0 0 28px ${color}55;`;
+    bottomMsg.textContent = `${totalSetsAll - setsDoneAll} SETS REMAINING 🔥`;
+  } else {
+    bottomMsg.style.display = 'none';
+  }
+
+  return {burned, setsDoneAll, totalSetsAll, exDone};
+}
+
+function renderExercises(){
+  const day = WORKOUTS[activeDay];
+  const color = day.color;
+  const container = document.getElementById('exercise-list');
+  container.innerHTML = '';
+
+  day.exercises.forEach((ex, i) => {
+    const done = getSets(i);
+    const total = getTotalSets(i);
+    const exFinished = done >= total;
+    const open = expanded === i;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.cssText = `margin-bottom:12px;background:${exFinished?color+'12':'rgba(255,255,255,0.04)'};border:1px solid ${exFinished?color+'44':'rgba(255,255,255,0.08)'};border-radius:14px;padding:14px;`;
+
+    // Set bars HTML
+    let barsHTML = '';
+    for(let s=0;s<total;s++){
+      barsHTML += `<div style="flex:1;height:8px;border-radius:4px;background:${s<done?color:'rgba(255,255,255,0.1)'};box-shadow:${s<done?`0 0 8px ${color}80`:'none'};transition:all 0.3s;"></div>`;
+    }
+
+    const btnHTML = !exFinished
+      ? `<button class="setbtn" data-idx="${i}" style="padding:8px 14px;background:${color};border:none;border-radius:10px;color:#fff;font-family:'Bebas Neue','Impact',sans-serif;font-size:14px;letter-spacing:2px;cursor:pointer;box-shadow:0 0 16px ${color}50;white-space:nowrap;">SET ${done+1} DONE ✓</button>`
+      : `<div style="padding:8px 12px;background:rgba(74,222,128,0.12);border:1px solid #4ADE8044;border-radius:10px;font-family:'Bebas Neue','Impact',sans-serif;font-size:12px;letter-spacing:2px;color:#4ADE80;white-space:nowrap;">ALL DONE ✅</div>`;
+
+    const tipHTML = open ? `
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.05);">
+        <div style="border-left:3px solid ${color};background:${color}0d;border-radius:0 8px 8px 0;padding:8px 12px;${ex.eq!=='None'?'margin-bottom:8px;':''}">
+          <div style="font-size:9px;color:#666;letter-spacing:2px;margin-bottom:4px;font-family:'DM Sans',sans-serif;">FORM TIP</div>
+          <div style="font-size:13px;color:#CCC;line-height:1.6;font-family:'DM Sans',sans-serif;">${ex.tip}</div>
+        </div>
+        ${ex.eq!=='None'?`<div style="font-size:11px;color:#60A5FA;font-family:'DM Sans',sans-serif;">📦 Equipment: ${ex.eq}</div>`:''}
+      </div>` : '';
+
+    card.innerHTML = `
+      <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;">
+        <div style="width:36px;height:36px;min-width:36px;border-radius:10px;background:${exFinished?color:'rgba(255,255,255,0.06)'};border:2px solid ${exFinished?color:'rgba(255,255,255,0.12)'};display:flex;align-items:center;justify-content:center;font-size:${exFinished?16:13}px;color:${exFinished?'#fff':'#666'};box-shadow:${exFinished?`0 0 14px ${color}55`:'none'};font-family:${exFinished?'inherit':"'DM Sans',sans-serif"};">
+          ${exFinished?'✓':i+1}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:17px;letter-spacing:0.5px;color:${exFinished?color:'#F0F0F0'};opacity:${exFinished?0.8:1};">${ex.name}</div>
+          <div style="font-family:'DM Sans',sans-serif;font-size:11px;color:#777;margin-top:3px;">${ex.reps} · ${ex.rest>0?`⏱ ${ex.rest}s rest/set`:'No rest'} · ~${ex.cal} kcal</div>
+        </div>
+        <div style="font-size:12px;color:#444;transition:transform 0.2s;transform:${open?'rotate(180deg)':'rotate(0deg)'};">▾</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;gap:6px;flex:1;">${barsHTML}</div>
+        ${btnHTML}
+      </div>
+      ${tipHTML}
+    `;
+
+    // Card click = toggle tip
+    card.addEventListener('click', (e) => {
+      if(e.target.closest('.setbtn')) return;
+      expanded = (expanded === i) ? null : i;
+      renderExercises();
+    });
+
+    // Set done button
+    const setBtn = card.querySelector('.setbtn');
+    if(setBtn){
+      setBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = parseInt(e.target.dataset.idx);
+        const newDone = getSets(idx) + 1;
+        const totalS = getTotalSets(idx);
+        if(newDone > totalS) return;
+        setsDone[sk(activeDay, idx)] = newDone;
+        saveState();
+        render();
+        if(day.exercises[idx].rest > 0){
+          startTimer(day.exercises[idx].rest, color, day.exercises[idx].name, newDone, totalS);
+        }
+      });
+    }
+
+    container.appendChild(card);
+  });
+}
+
+function render(){
+  renderDayTabs();
+  renderStats();
+  renderExercises();
+}
+
+// ─── INSTALL PWA ─────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+const installBanner = document.getElementById('install-banner');
+const installBtn = document.getElementById('install-btn');
+const installClose = document.getElementById('install-close');
+const installHint = document.getElementById('install-hint');
+
+// Android / Chrome
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBanner.classList.add('show');
+  installHint.textContent = 'Tap INSTALL to add HomeGains to your home screen';
+});
+
+installBtn.addEventListener('click', async () => {
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    const {outcome} = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBanner.classList.remove('show');
+  } else {
+    // iOS fallback
+    alert('iOS lo install cheyyadaniki:\n\n1. Safari browser open cheyyi\n2. Bottom lo Share button (📤) tap cheyyi\n3. "Add to Home Screen" select cheyyi\n4. "Add" tap cheyyi ✅');
+  }
+});
+
+installClose.addEventListener('click', () => installBanner.classList.remove('show'));
+
+// iOS — show banner always since beforeinstallprompt doesn't fire
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+if(isIOS && !isInStandalone){
+  installBanner.classList.add('show');
+  installBtn.textContent = 'HOW TO';
+  installHint.textContent = 'Safari → Share 📤 → Add to Home Screen';
+}
+
+// ─── SERVICE WORKER (offline support) ────────────────────────────────────────
+if('serviceWorker' in navigator){
+  const swCode = `
+    const CACHE = 'homegains-v1';
+    self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['.']))); self.skipWaiting(); });
+    self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))); });
+    self.addEventListener('fetch', e => { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { const clone = res.clone(); caches.open(CACHE).then(c=>c.put(e.request,clone)); return res; }).catch(()=>caches.match('.')))); });
+  `;
+  const swBlob = new Blob([swCode], {type:'text/javascript'});
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(()=>{});
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
